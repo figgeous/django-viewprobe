@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.21.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "django-viewprobe"
+version = "0.1.0"
+description = "Probe all parameter-less Django URLs with GET and fail on HTTP errors."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "Your Name" }]
+dependencies = [
+  "Django>=5.0",
+]
+classifiers = [
+  "Framework :: Django",
+  "Framework :: Django :: 5",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Intended Audience :: Developers",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest>=8",
+  "pytest-django>=4.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["viewprobe"]
+
