@@ -17,7 +17,7 @@ Automatically verify that all **parameter-less** URLs in a Django project respon
 4. **Fail** (assert) when status **≥ 400**, with a concise message naming the URL (by `url_name` if present), path, status, and a short response body snippet.
 
 **Defer to later iterations**
-- Authenticated requests (login/staff/superuser/custom).
+- Richer authenticated scenarios (multiple personas, helper mixins).
 - Excluding specific URL names/paths.
 - Generating parameters/fixtures for dynamic routes.
 - Redirect policy options, summaries/CLI, async probing.

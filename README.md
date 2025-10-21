@@ -21,6 +21,33 @@ class TestAllViews(ViewProbeTestCase):
     pass
 ```
 
+### Authenticated probes (optional)
+
+Override `prepare_probe_data()` to create shared users once per class, and `prepare_probe_client()` to log in before probing:
+
+```python
+from django.contrib.auth import get_user_model
+from viewprobe.testing import ViewProbeTestCase
+
+
+class StaffViewsProbe(ViewProbeTestCase):
+    @classmethod
+    def prepare_probe_data(cls):
+        super().prepare_probe_data()
+        cls.user = get_user_model().objects.create_user(
+            username="probe-staff",
+            password="probe-password",
+            is_staff=True,
+        )
+
+    def prepare_probe_client(self):
+        client = super().prepare_probe_client()
+        client.force_login(type(self).user)
+        return client
+```
+
+`cleanup_probe_client()` logs the client out by default; override it if you need extra teardown.
+
 Run the Django test runner:
 
 ```bash
@@ -46,7 +73,7 @@ Traceback (most recent call last): ...
 
 ## Limitations (v0.1.0)
 
-- Only anonymous requests; no login or staff helpers yet.
+- Authenticated probes require subclass hooks; no built-in multi-persona helpers yet.
 - Dynamic routes that require path parameters are skipped entirely.
 - Redirects pass without being followed.
 - Streaming responses are truncated to the first 500 decoded characters when reporting failures.

@@ -1,5 +1,6 @@
 import unittest
 
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 
 from viewprobe.discovery import iter_static_gettable_patterns
@@ -49,4 +50,27 @@ class ProbeCaseTests(TestCase):
         self.assertIn("HTTP 500 from 'broken' at /error/", failure_output)
         self.assertIn("Body (first 500 chars):", failure_output)
         self.assertIn("boom", failure_output)
+        self.assertFalse(result.errors)
+
+    @override_settings(ROOT_URLCONF="tests.urls_auth")
+    def test_probe_can_force_login_via_hooks(self):
+        user_model = get_user_model()
+
+        class StaffProbe(ViewProbeTestCase):
+            @classmethod
+            def prepare_probe_data(cls):
+                super().prepare_probe_data()
+                cls.user = user_model.objects.create_user(
+                    username="staff", password="pass", is_staff=True
+                )
+
+            def prepare_probe_client(self):
+                client = super().prepare_probe_client()
+                client.force_login(type(self).user)
+                return client
+
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(StaffProbe)
+        result = unittest.TestResult()
+        suite.run(result)
+        self.assertFalse(result.failures)
         self.assertFalse(result.errors)

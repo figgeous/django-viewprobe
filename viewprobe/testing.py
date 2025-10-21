@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 
+from django.apps import apps
 from django.test import TestCase
 
 from .discovery import SimpleRoute, iter_static_gettable_patterns
@@ -21,16 +22,42 @@ class ViewProbeTestCase(TestCase):
         if cls is ViewProbeTestCase:
             raise unittest.SkipTest("ViewProbeTestCase is a template; subclass it to run probes.")
         super().setUpClass()
+        cls.prepare_probe_data()
+
+    @classmethod
+    def prepare_probe_data(cls) -> None:
+        """
+        Hook for subclasses to create shared state (e.g., users) once per test class.
+        """
 
     def test_all_gettable_routes(self) -> None:
         """
         Issue GET requests to every static route and fail fast on HTTP errors.
         """
-        for route in iter_static_gettable_patterns():
-            response = self.client.get(route.path, follow=False)
-            if response.status_code >= 400:
-                message = self._format_failure(route, response)
-                self.fail(message)
+        client = None
+        try:
+            client = self.prepare_probe_client()
+            for route in iter_static_gettable_patterns():
+                response = client.get(route.path, follow=False)
+                if response.status_code >= 400:
+                    message = self._format_failure(route, response)
+                    self.fail(message)
+        finally:
+            if client is not None:
+                self.cleanup_probe_client(client)
+
+    def prepare_probe_client(self):
+        """
+        Hook for subclasses to customise the client used for probing (e.g., force login).
+        """
+        return self.client
+
+    def cleanup_probe_client(self, client) -> None:
+        """
+        Hook for subclasses to clean up after probing (defaults to logging out the client).
+        """
+        if getattr(client, "logout", None) and apps.is_installed("django.contrib.sessions"):
+            client.logout()
 
     def _format_failure(self, route: SimpleRoute, response) -> str:
         name_display = f"'{route.name}'" if route.name else "<unnamed>"
